@@ -5,16 +5,16 @@
 
 int check_string(char *str)
 {
-    int i = 1;
+    int i = 0;
     if(str == NULL)
         return -1;
     while(str[i])
     {
         if(str[i] == '\n')
-        return  0;
+        return  i;
         i++;
     }
-    return i;
+    return -2;
 }
 t_size *write_in_node(t_size *node, char *str)
 {
@@ -57,13 +57,13 @@ t_size *addnode(char *str, t_size *list)
         i++;
      }
      nn ->value[i]= '\0';
-     list = p;
+     p = list;
      while((p->next) != NULL)
      {
-        *p = *(p ->next);
+        p = p ->next;
      }
-     list->next = nn;
-     return liste;
+     p ->next = nn;
+     return list;
 
 }
 
@@ -71,25 +71,30 @@ t_size *addnode(char *str, t_size *list)
 char *get_next_line(int fd)
 {
     char buf[10000];
+    static t_size *list;
+    list = create_liste();
+    t_size *p = list;
     
+    //add node
     read(fd,buf,BUFF);
-    if(check_string(buf) == 1)
-    {
+    write_in_node(list,buf);
 
+
+    while((check_string(p->value)) > 0)
+    {
+        read(fd,buf,BUFF);
+        addnode(buf,list);
+        p = p->next;
+    }
+    if ((check_string(list->value))== 0)
+    {
+        //extract line
     }
     else
-    {
-        static t_size *list;
-        list  = create_liste();
+    return NULL;
 
-        list = write_in_node(list,buf);
-        while(check_string(buf) > 0)
-        {
-            read(fd,buf,BUFF);
-            addnode(buf,list);
 
-        }
-    }
+
 }
 
 int main()
