@@ -1,4 +1,3 @@
-
 #ifndef GET_NEXT_LINE_BONUS_H
 # define GET_NEXT_LINE_BONUS_H
 
@@ -9,7 +8,9 @@
 #  define BUFFER_SIZE 42
 # endif
 
-# define FD_MAX 1024
+# ifndef FD_MAX
+#  define FD_MAX 1024
+# endif
 
 char	*get_next_line(int fd);
 char	*ft_strdup(const char *s);

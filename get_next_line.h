@@ -1,20 +1,17 @@
-#ifndef GNL
-#define GNL
+#ifndef GET_NEXT_LINE_H
+# define GET_NEXT_LINE_H
 
-#include <fcntl.h>
-#include <stdio.h>
-#include <unistd.h>
-#include <stdlib.h>
+# include <unistd.h>
+# include <stdlib.h>
 
-// #define BUFF 10
+# ifndef BUFFER_SIZE
+#  define BUFFER_SIZE 10
+# endif
 
-char *get_next_line(int fd);
-char *ft_strjoin(char const *s1, char const *s2);
-size_t ft_strlcat(char *dst, const char *src, size_t size);
-char *extract_remaining(char *save, int index);
-char *extract_line(char *save, int index);
-size_t ft_strlen(const char *str);
-
-
+char	*get_next_line(int fd);
+size_t	ft_strlen(const char *str);
+char	*ft_strjoin(char const *s1, char const *s2);
+char	*extract_line(char *save, int index);
+char	*extract_remaining(char *save, int index);
 
 #endif

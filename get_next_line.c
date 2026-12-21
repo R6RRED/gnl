@@ -1,108 +1,92 @@
 #include "get_next_line.h"
 
-int check_string(char *str)
+static int	find_newline(char *str)
 {
-    int i;
+	int	i;
 
-    i = 0;
-    if (str == NULL)
-        return (-2);
-    while (str[i])
-    {
-        if (str[i] == '\n')
-            return (i);
-        i++;
-    }
-    return (-1);
+	if (!str)
+		return (-2);
+	i = 0;
+	while (str[i])
+	{
+		if (str[i] == '\n')
+			return (i);
+		i++;
+	}
+	return (-1);
 }
 
-char *get_next_line(int fd)
+static char	*clear_save(char **save)
 {
-    static char *save;
-    char        *buffer;
-    char        *temp;
-    char        *line;
-    int         index;
-    int         bytes;
+	free(*save);
+	*save = NULL;
+	return (NULL);
+}
+
+static char	*read_to_save(int fd, char *save)
+{
+	char	*buf;
+	char	*tmp;
+	ssize_t	bytes;
+
+	buf = malloc(BUFFER_SIZE + 1);
+	if (!buf)
+		return (clear_save(&save));
+	while (find_newline(save) < 0)
+	{
+		bytes = read(fd, buf, BUFFER_SIZE);
+		if (bytes < 0)
+			return (free(buf), clear_save(&save));
+		if (bytes == 0)
+			break ;
+		buf[bytes] = '\0';
+		tmp = ft_strjoin(save, buf);
+		if (!tmp)
+			return (free(buf), clear_save(&save));
+		free(save);
+		save = tmp;
+	}
+	free(buf);
+	return (save);
+}
+
+char	*get_next_line(int fd)
+{
+	static char	*save;
+	char		*line;
+	char		*rest;
+	int			idx;
+
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	save = read_to_save(fd, save);
+	if (!save || !save[0])
+		return (clear_save(&save));
+	idx = find_newline(save);
+	if (idx < 0)
+		idx = (int)ft_strlen(save) - 1;
+	line = extract_line(save, idx);
+	if (!line)
+		return (clear_save(&save));
+	rest = extract_remaining(save, idx);
+	if (!rest)
+		return (free(line), clear_save(&save));
+	free(save);
+	save = rest;
+	return (line);
+}
+#include <fcntl.h>
+#include<stdio.h>
+#include<unistd.h>
+int main()
+{
+    int fd = open("file.txt",O_RDONLY);
     
-    if (fd < 0 || BUFFER_SIZE <= 0)
-        return (NULL);
-    buffer = malloc(sizeof(char) * (BUFFER_SIZE + 1));
-    if (!buffer)
-        return (NULL);
-    index = check_string(save);
-    while (index < 0)
+    
+    char *line;
+    while((line = get_next_line(fd)))
     {
-        bytes = read(fd, buffer, BUFFER_SIZE);
-        // printf("bytes: %d\n", bytes);
-        if (bytes < 0)
-        {
-            free(buffer);
-            free(save);
-            save = NULL;
-            return (NULL);
-        }
-        if (bytes == 0)
-            break ;
-        buffer[bytes] = '\0';
-        temp = ft_strjoin(save, buffer);
-        // printf("temp: %s\n", temp ? temp : "NULL");
-        if (!temp)
-        {
-            free(buffer);
-            return (NULL);
-        }
-        free(save);
-        save = temp;
-        index = check_string(save);
+        printf("%s",line);
+        get_next_line(fd);
     }
-    // printf("save: %s\n", save ? save : "NULL");
-    free(buffer);
-    if (!save || !save[0])
-    {
-        free(save);
-        save = NULL;
-        return (NULL);
-    }
-    index = check_string(save);
-    if (index < 0)
-        index = ft_strlen(save) - 1;
-    line = extract_line(save, index);
-    if (!line)
-        return (NULL);
-    temp = extract_remaining(save, index);
-    if (!temp)
-    {
-        free(line);
-        return (NULL);
-    }
-    free(save);
-    save = temp;
-    return (line);
 }
-
-// #include "get_next_line.h"
-// #include <fcntl.h>
-// #include <stdio.h>
-
-// int main(void)
-// {
-//     int     fd;
-//     char    *line;
-
-//     fd = open("file.txt", O_RDONLY);
-//     if (fd < 0)
-//     {
-//         perror("open");
-//         return (1);
-//     }
-//     line = get_next_line(fd);
-//     while (line != NULL)
-//     {
-//         printf("%s", line);
-//         free(line);
-//         line = get_next_line(fd);
-//     }
-//     close(fd);
-//     return (0);
-// }
