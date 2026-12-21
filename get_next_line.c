@@ -1,117 +1,108 @@
-#include <fcntl.h>
-#include <stdio.h>
-#include <unistd.h>
 #include "get_next_line.h"
 
 int check_string(char *str)
 {
-    int i = 0;
-    if(str == NULL)
-        return -1;
-    while(str[i])
+    int i;
+
+    i = 0;
+    if (str == NULL)
+        return (-2);
+    while (str[i])
     {
-        if(str[i] == '\n')
-        return  i;
+        if (str[i] == '\n')
+            return (i);
         i++;
     }
-    return -2;
+    return (-1);
 }
-t_size *write_in_node(t_size *node, char *str)
-{
-    int i = 0;
-    if(node == NULL || str == NULL)
-    return NULL;
-    while(str[i])
-    {
-        node->value[i] = str[i];
-        i++;
-    }
-    node->value[i] = '\0';
-    return node;
-} 
-t_size *create_liste()
-{
-    t_size *liste = malloc (sizeof(t_size));
-    if(liste == NULL)
-    return NULL;
-
-    liste->next = NULL;
-    return liste;
-}
-t_size *addnode(char *str, t_size *list)
-{
-    int i =0;
-    t_size *p;
-
-     t_size *nn = malloc (sizeof(t_size));
-     
-     if(nn == NULL)
-     return NULL;
-     
-     if(str == NULL || list == NULL)
-     return NULL;
-
-     while(str[i])
-     {
-        nn ->value[i]=str[i];
-        i++;
-     }
-     nn ->value[i]= '\0';
-     p = list;
-     while((p->next) != NULL)
-     {
-        p = p ->next;
-     }
-     p ->next = nn;
-     return list;
-
-}
-
 
 char *get_next_line(int fd)
 {
-    char buf[10000];
-    static t_size *list;
-    list = create_liste();
-    t_size *p = list;
+    static char *save;
+    char        *buffer;
+    char        *temp;
+    char        *line;
+    int         index;
+    int         bytes;
     
-    //add node
-    read(fd,buf,BUFF);
-    write_in_node(list,buf);
-
-
-    while((check_string(p->value)) > 0)
+    if (fd < 0 || BUFFER_SIZE <= 0)
+        return (NULL);
+    buffer = malloc(sizeof(char) * (BUFFER_SIZE + 1));
+    if (!buffer)
+        return (NULL);
+    index = check_string(save);
+    while (index < 0)
     {
-        read(fd,buf,BUFF);
-        addnode(buf,list);
-        p = p->next;
+        bytes = read(fd, buffer, BUFFER_SIZE);
+        // printf("bytes: %d\n", bytes);
+        if (bytes < 0)
+        {
+            free(buffer);
+            free(save);
+            save = NULL;
+            return (NULL);
+        }
+        if (bytes == 0)
+            break ;
+        buffer[bytes] = '\0';
+        temp = ft_strjoin(save, buffer);
+        // printf("temp: %s\n", temp ? temp : "NULL");
+        if (!temp)
+        {
+            free(buffer);
+            return (NULL);
+        }
+        free(save);
+        save = temp;
+        index = check_string(save);
     }
-    if ((check_string(list->value))== 0)
+    // printf("save: %s\n", save ? save : "NULL");
+    free(buffer);
+    if (!save || !save[0])
     {
-        //extract line
+        free(save);
+        save = NULL;
+        return (NULL);
     }
-    else
-    return NULL;
-
-
-
+    index = check_string(save);
+    if (index < 0)
+        index = ft_strlen(save) - 1;
+    line = extract_line(save, index);
+    if (!line)
+        return (NULL);
+    temp = extract_remaining(save, index);
+    if (!temp)
+    {
+        free(line);
+        return (NULL);
+    }
+    free(save);
+    save = temp;
+    return (line);
 }
 
-int main()
-{
+// #include "get_next_line.h"
+// #include <fcntl.h>
+// #include <stdio.h>
 
-    int fd;
-    char buf[10000];
-    int cr = 0;
+// int main(void)
+// {
+//     int     fd;
+//     char    *line;
 
-    fd = open("file.txt",O_RDONLY);
-
-    // t_size *str = read(fd,str,3);
-    while((cr = read(fd,buf,BUFF)))
-    {
-        buf[cr] = '\0'; 
-        printf("%s\n",buf);
-    }
-
-}
-
+//     fd = open("file.txt", O_RDONLY);
+//     if (fd < 0)
+//     {
+//         perror("open");
+//         return (1);
+//     }
+//     line = get_next_line(fd);
+//     while (line != NULL)
+//     {
+//         printf("%s", line);
+//         free(line);
+//         line = get_next_line(fd);
+//     }
+//     close(fd);
+//     return (0);
+// }
