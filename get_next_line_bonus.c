@@ -1,78 +1,87 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: amel-bad <amel-bad@student.1337.ma>        +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/22 00:40:29 by amel-bad          #+#    #+#             */
+/*   Updated: 2026/12/22 00:40:29 by amel-bad         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
 
 #include "get_next_line_bonus.h"
 
-static char	*read_from_fd(int fd, char *str, char *buffer)
+static int	find_newline(char *str)
 {
-	ssize_t	nbytes;
-	char	*temp;
+	int	i;
 
-	nbytes = read(fd, buffer, BUFFER_SIZE);
-	while (nbytes > 0)
+	if (!str)
+		return (-2);
+	i = 0;
+	while (str[i])
 	{
-		buffer[nbytes] = '\0';
-		if (!str)
-			str = ft_strdup("");
-		if (!str)
-			return (NULL);
-		temp = ft_strjoin(str, buffer);
-		if (!temp)
-		{
-			free(str);
-			return (NULL);
-		}
-		free(str);
-		str = temp;
-		if (ft_strchr(str, '\n'))
-			break ;
-		nbytes = read(fd, buffer, BUFFER_SIZE);
+		if (str[i] == '\n')
+			return (i);
+		i++;
 	}
-	if (nbytes < 0)
-	{
-		free(str);
-		return (NULL);
-	}
-	return (str);
+	return (-1);
 }
 
-static char	*find_newline(char *line)
+static char	*clear_save(char **save)
 {
-	int		i;
-	char	*remainder;
+	free(*save);
+	*save = NULL;
+	return (NULL);
+}
 
-	i = 0;
-	while (line[i] != '\n' && line[i] != '\0')
-		i++;
-	if (line[i] == '\0')
-		return (NULL);
-	remainder = ft_strdup(line + i + 1);
-	if (!remainder || *remainder == '\0')
+static char	*read_to_save(int fd, char *save)
+{
+	char	*buf;
+	char	*tmp;
+	ssize_t	bytes;
+
+	buf = malloc(BUFFER_SIZE + 1);
+	if (!buf)
+		return (clear_save(&save));
+	while (find_newline(save) < 0)
 	{
-		free(remainder);
-		remainder = NULL;
+		bytes = read(fd, buf, BUFFER_SIZE);
+		if (bytes < 0)
+			return (free(buf), clear_save(&save));
+		if (bytes == 0)
+			break ;
+		buf[bytes] = '\0';
+		tmp = ft_strjoin(save, buf);
+		if (!tmp)
+			return (free(buf), clear_save(&save));
+		free(save);
+		save = tmp;
 	}
-	line[i + 1] = '\0';
-	return (remainder);
+	free(buf);
+	return (save);
 }
 
 char	*get_next_line(int fd)
 {
-	static char	*str[FD_MAX];
-	char		*buffer;
+	static char	*save[FD_MAX];
 	char		*line;
+	char		*rest;
+	int			idx;
 
 	if (fd < 0 || fd >= FD_MAX || BUFFER_SIZE <= 0)
 		return (NULL);
-	buffer = malloc((size_t)BUFFER_SIZE + 1);
-	if (!buffer)
-		return (NULL);
-	line = read_from_fd(fd, str[fd], buffer);
-	free(buffer);
+	save[fd] = read_to_save(fd, save[fd]);
+	if (!save[fd] || !save[fd][0])
+		return (clear_save(&save[fd]));
+	idx = find_newline(save[fd]);
+	if (idx < 0)
+		idx = (int)ft_strlen(save[fd]) - 1;
+	line = extract_line(save[fd], idx);
 	if (!line)
-	{
-		free(str[fd]);
-		str[fd] = NULL;
-		return (NULL);
-	}
-	str[fd] = find_newline(line);
+		return (clear_save(&save[fd]));
+	rest = extract_remaining(save[fd], idx);
+	free(save[fd]);
+	save[fd] = rest;
 	return (line);
 }

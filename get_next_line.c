@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: amel-bad <amel-bad@student.1337.ma>        +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/22 00:40:29 by amel-bad          #+#    #+#             */
+/*   Updated: 2026/12/22 00:40:29 by amel-bad         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "get_next_line.h"
 
 static int	find_newline(char *str)
@@ -74,19 +86,4 @@ char	*get_next_line(int fd)
 	free(save);
 	save = rest;
 	return (line);
-}
-#include <fcntl.h>
-#include<stdio.h>
-#include<unistd.h>
-int main()
-{
-    int fd = open("file.txt",O_RDONLY);
-    
-    
-    char *line;
-    while((line = get_next_line(fd)))
-    {
-        printf("%s",line);
-        get_next_line(fd);
-    }
 }

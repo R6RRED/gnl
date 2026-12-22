@@ -1,5 +1,5 @@
 NAME = get_next_line.a
-                                                                      g
+
 CC = cc
 CFLAGS = -Wall -Wextra -Werror
 
